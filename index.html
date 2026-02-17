@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Bomb Squad Simulator</title>
+
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/aframe-physics-system@4.2.1/dist/aframe-physics-system.min.js"></script>
+
+<style>
+#hint{
+ position:fixed;
+ bottom:20px;
+ left:50%;
+ transform:translateX(-50%);
+ background:rgba(0,0,0,0.7);
+ color:white;
+ padding:10px 18px;
+ font-family:sans-serif;
+ border-radius:10px;
+}
+
+#timer{
+ position:fixed;
+ top:20px;
+ right:20px;
+ z-index:999999;
+ background:rgba(0,0,0,0.85);
+ color:#00ff9c;
+ padding:14px 22px;
+ font-size:30px;
+ font-family:monospace;
+ border-radius:12px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="hint">WASD Move | Space Up | Shift Down | Mouse Look | E Defuse</div>
+<div id="timer">30</div>
+
+<a-scene physics="gravity:-9.8" vr-mode-ui="enabled: true">
+
+
+    <!-- ASSETS -->
+    <a-assets timeout="20000">
+        <a-asset-item id="houseModel" src="bomb.glb"></a-asset-item>
+    </a-assets>
+
+    <!-- PLAYER (NOW SPAWNS NEAR HOUSE) -->
+    <a-entity id="player"
+              position="0 8 60"
+              movement-controls="speed:0.8"
+              kinematic-body="radius:0.35; shape:capsule">
+        <a-camera position="0 1.25 0"></a-camera>
+    </a-entity>
+
+    <!-- WORLD -->
+    <a-sky color="#bcd7e3"></a-sky>
+    <a-plane rotation="-90 0 0" width="2000" height="2000" color="#6f8f63" static-body></a-plane>
+
+    <a-light type="ambient" intensity="0.8"></a-light>
+    <a-light type="directional" intensity="0.8" position="5 10 2"></a-light>
+
+    <!-- HUGE TINKERCAD HOUSE -->
+    <a-entity id="house"
+        gltf-model="#houseModel"
+        position="0 0 0"
+        rotation="0 180 0"
+        scale="250 250 250">
+    </a-entity>
+
+    <!-- BOMB (FIRST FLOOR) -->
+   
+
+</a-scene>
+
+<script>
+const player=document.querySelector("#player");
+const bomb=document.querySelector("#bomb");
+const hint=document.getElementById("hint");
+const timerUI=document.getElementById("timer");
+
+let time=30;
+let gameActive=true;
+
+// TIMER
+const countdown=setInterval(()=>{
+    if(!gameActive) return;
+
+    time--;
+    timerUI.textContent=time;
+
+    if(time<=0){
+        gameActive=false;
+        timerUI.textContent="0";
+        hint.textContent="💥 BOOM! YOU FAILED";
+        if(bomb) bomb.setAttribute("color","black");
+    }
+},1000);
+
+// distance function
+function dist(a,b){
+ return Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2+(a.z-b.z)**2);
+}
+
+// CONTROLS
+document.addEventListener("keydown",e=>{
+    const p=player.object3D.position;
+
+    // fly up/down
+    if(e.code==="Space") p.y+=5;
+    if(e.code==="ShiftLeft") p.y-=5;
+
+    // defuse
+    if(e.key==="e" && gameActive && bomb){
+        if(dist(p,bomb.object3D.position)<8){
+            gameActive=false;
+            bomb.setAttribute("color","green");
+            hint.textContent="✅ DEVICE DEFUSED";
+            clearInterval(countdown);
+        }
+    }
+});
+</script>
+
+</body>
+</html>
